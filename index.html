@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roland Nomicos - Wedding Invite System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Great+Vibes&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{ font-family:'Inter',sans-serif; }
+.serif{ font-family:'Playfair Display',serif; }
+.script{ font-family:'Great Vibes',cursive; }
+#reader video{ width:100% !important; border-radius:12px; }
+#reader{ border:2px dashed #eab308; border-radius:12px; overflow:hidden; background:#000; min-height:250px; }
+@media print { body *{visibility:hidden;} #printArea,#printArea *{visibility:visible;} #printArea{position:absolute; left:0; top:0; width:100%; display:block !important;} .no-print{display:none !important;} .invite-card{break-inside:avoid;} }
+.invite-card{ background:white; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.12); }
+</style>
+</head>
+<body class="bg-[#f8f5f0] min-h-screen">
+
+<!-- LOGIN -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center p-4 no-print" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);">
+  <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+    <div class="relative bg-black min-h-[300px] md:min-h-[550px]">
+      <img id="loginPhoto" src="login-photo.jpg" onerror="this.style.display='none'; document.getElementById('loginPhotoFallback').style.display='flex';" class="absolute inset-0 w-full h-full object-cover">
+      <div id="loginPhotoFallback" class="absolute inset-0 hidden flex-col items-center justify-center text-white p-6 text-center" style="background:linear-gradient(135deg,#b45309,#000); display:none;"><p class="text-5xl mb-3">📸</p><p class="font-bold">Your Photo Will Appear Here</p><p class="text-sm text-gray-300 mt-2">Save photo as <b>login-photo.jpg</b><br>OR use Upload button</p></div>
+      <div class="absolute bottom-0 left-0 right-0 p-5 text-white" style="background:linear-gradient(to top, rgba(0,0,0,0.85), transparent);"><p class="text-xs tracking-[3px] text-amber-400 font-bold">WEDDING INVITE SYSTEM</p><h2 class="serif text-3xl font-bold leading-tight mt-1">Roland Nomicos<br>Event Invite</h2><p class="text-sm text-gray-200 mt-1">Professional • Secure • Fast Check-In</p></div>
+      <div class="absolute top-4 left-4 bg-white/90 px-3 py-1 rounded-full text-xs font-bold">👋 Welcome Back</div>
+    </div>
+
+    <div class="p-6 md:p-8 flex flex-col justify-center">
+      <p class="text-xs tracking-[3px] text-amber-600 font-bold">LOGIN PORTAL</p>
+      <h1 class="serif text-3xl font-bold mt-1">Welcome Back</h1>
+      <p class="text-sm text-gray-500">Login to continue.</p>
+      <div class="mt-6"><label class="text-xs font-bold">EMAIL</label><input id="email" class="w-full border-2 border-gray-200 p-3 rounded-xl mb-3 mt-1" placeholder="Email"><label class="text-xs font-bold">PASSWORD</label><input id="password" type="password" class="w-full border-2 border-gray-200 p-3 rounded-xl mb-3 mt-1" placeholder="Password"><button onclick="login()" class="w-full bg-black text-white p-3.5 rounded-xl font-bold">LOGIN →</button><p id="loginError" class="text-red-500 text-sm mt-2 hidden">Wrong credentials</p><p id="loginDebug" class="text-xs text-gray-500 mt-2"></p></div>
+     
+     
+      <button onclick="showGuestWelcome()" class="w-full mt-2 bg-amber-500 text-white p-3 rounded-xl font-bold">🎉 I AM A GUEST - VIEW MY INVITATION →</button>
+      <div class="mt-4 border-t pt-3"><label class="text-xs font-bold text-gray-500">CHANGE LOGIN PHOTO:</label><input type="file" accept="image/*" onchange="uploadLoginPhoto(event)" class="w-full text-xs mt-1"></div>
+      <p class="text-center text-[11px] text-gray-400 mt-4">© 2026 Roland Nomicos • 📞 +256 785 014 552</p>
+    </div>
+  </div>
+</div>
+
+<!-- GUEST WELCOME -->
+<div id="guestWelcomePage" class="hidden min-h-screen"><div class="max-w-3xl mx-auto p-4"><div class="bg-white rounded-3xl shadow-2xl overflow-hidden"><div class="relative"><img id="welcomePoster" class="w-full h-64 md:h-80 object-cover" style="display:none;"><img id="welcomeOwnerPhoto" src="login-photo.jpg" onerror="this.style.display='none'" class="w-full h-64 md:h-80 object-cover" style="display:none;"><div id="welcomeHeaderFallback" class="w-full h-56 flex items-center justify-center text-white" style="background:linear-gradient(135deg,#b45309,#000);"><p class="text-5xl">💍</p></div><div class="absolute inset-0 flex flex-col justify-end p-6 text-white" style="background:linear-gradient(to top, rgba(0,0,0,0.85), transparent);"><p class="text-xs tracking-[4px] text-amber-300 font-bold">✨ YOU ARE INVITED ✨</p><p class="script text-5xl leading-none mt-1" id="welcomeCouple">James & Sarah</p><p class="text-sm mt-1" id="welcomeDateVenue"></p></div><button onclick="closeGuestWelcome()" class="absolute top-4 right-4 bg-white text-black px-3 py-1 rounded-full text-xs font-bold">✕ Close</button></div><div class="p-6"><div class="flex items-center gap-3 bg-amber-50 border border-amber-200 p-3 rounded-2xl"><img id="welcomeOwnerSmall" src="login-photo.jpg" onerror="this.style.display='none'" class="w-14 h-14 rounded-full object-cover border-2 border-amber-500"><div><p class="font-bold" id="welcomeBrandName">Roland Nomicos</p><p class="text-xs text-gray-500"><span id="welcomeBrandTag"></span></p><p class="text-xs text-amber-700 font-bold mt-1">👋 Welcome! We are happy to have you.</p></div></div><p class="text-center text-sm text-gray-600 mt-4" id="welcomeMessage"></p><div class="grid md:grid-cols-3 gap-3 mt-4 text-center"><div class="bg-gray-50 p-3 rounded-xl"><p class="text-xs text-gray-400">📅 DATE</p><p class="font-bold text-sm" id="welcomeDate"></p></div><div class="bg-gray-50 p-3 rounded-xl"><p class="text-xs text-gray-400">🕑 TIME</p><p class="font-bold text-sm" id="welcomeTime"></p></div><div class="bg-gray-50 p-3 rounded-xl"><p class="text-xs text-gray-400">👔 DRESS CODE</p><p class="font-bold text-sm" id="welcomeDress"></p></div></div><div class="bg-gray-50 p-4 rounded-xl mt-3 text-center"><p class="font-bold">📍 <span id="welcomeVenue"></span></p><p class="text-sm text-gray-500" id="welcomeAddress"></p><p class="text-sm mt-1" id="welcomeRsvp"></p></div><div class="border-2 border-dashed border-amber-400 rounded-2xl p-4 mt-4 bg-amber-50"><h3 class="font-bold text-center">🔍 CHECK MY INVITATION</h3><div class="flex gap-2 mt-2"><input id="guestCodeInput" class="flex-1 border p-3 rounded-xl font-bold text-center uppercase" placeholder="USA-001"><button onclick="checkMyInvitation()" class="bg-black text-white px-5 py-3 rounded-xl font-bold">CHECK</button></div><div id="guestCheckResult" class="mt-3"></div></div><button onclick="closeGuestWelcome()" class="w-full mt-4 bg-gray-100 p-3 rounded-xl font-bold text-sm">← Back to Login</button></div></div><p class="text-center text-xs text-gray-500 mt-3" id="welcomeFooterBrand"></p></div></div>
+
+<!-- APP -->
+<div id="app" class="hidden max-w-7xl mx-auto p-4">
+  <div class="flex flex-wrap gap-2 justify-between items-center bg-white p-4 rounded-2xl shadow mb-4 no-print">
+    <div class="flex items-center gap-3">
+      <img id="topAvatar" src="login-photo.jpg" onerror="this.style.display='none'" class="w-12 h-12 rounded-full object-cover border-2 border-amber-500 hidden md:block">
+      <div><h1 class="serif font-bold text-2xl">Hi, <span id="userName"></span></h1><p class="text-sm text-gray-500" id="stats"></p><p id="userRole" class="text-xs font-bold"></p><p id="roleMessage" class="text-xs font-bold"></p></div>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <button id="navDashboard" onclick="showTab('dashboard')" class="bg-amber-600 text-white px-4 py-2 rounded-full font-bold text-sm">📊 DASHBOARD</button>
+      <button id="navMain" onclick="showTab('main')" class="bg-black text-white px-4 py-2 rounded-full font-bold text-sm">Events</button>
+      <button id="navDesign" onclick="showTab('design')" class="bg-orange-500 text-white px-4 py-2 rounded-full font-bold text-sm">🎨 Design</button>
+      <button id="navBrand" onclick="showTab('brand')" class="bg-teal-600 text-white px-4 py-2 rounded-full font-bold text-sm">🏷️ BRAND</button>
+      <button id="navWelcome" onclick="showTab('welcome')" class="bg-pink-500 text-white px-4 py-2 rounded-full font-bold text-sm">🎉 WELCOME</button>
+      <button id="navScan" onclick="showTab('scan')" class="bg-yellow-500 px-4 py-2 rounded-full font-bold text-sm">📷 SCAN</button>
+      <button id="navUsers" onclick="showTab('users')" class="bg-purple-600 text-white px-4 py-2 rounded-full font-bold text-sm">Users</button>
+      <button id="navPrint" onclick="showTab('print')" class="bg-pink-600 text-white px-4 py-2 rounded-full font-bold text-sm">🖨️ PRINT</button>
+      <button id="navWhatsApp" onclick="showTab('whatsapp')" class="bg-green-600 text-white px-4 py-2 rounded-full font-bold text-sm">📲 WHATSAPP ALL</button>
+      <button onclick="logout()" class="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm">Logout</button>
+    </div>
+  </div>
+
+  <div id="scannerBanner" class="hidden bg-yellow-100 border-2 border-yellow-400 p-4 rounded-2xl mb-4 no-print"><p class="font-bold text-lg">📷 Scanner Mode - You can ONLY Scan</p><p class="text-sm">Your job: Check guests at entrance. Only Admin (Roland) can see all.</p><p class="text-xs mt-1">You scanned: <b id="scannerCount">0</b></p></div>
+
+  <div id="dashboardTab" class="no-print">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+      <div class="bg-white p-5 rounded-2xl shadow border-t-4 border-black"><p class="text-xs tracking-widest text-gray-400 font-bold">TOTAL</p><p class="text-4xl font-extrabold mt-1" id="dashTotal">0</p></div>
+      <div class="bg-white p-5 rounded-2xl shadow border-t-4 border-green-500"><p class="text-xs tracking-widest text-gray-400 font-bold">✅ ATTENDED</p><p class="text-4xl font-extrabold mt-1 text-green-600" id="dashAttended">0</p></div>
+      <div class="bg-white p-5 rounded-2xl shadow border-t-4 border-amber-500"><p class="text-xs tracking-widest text-gray-400 font-bold">⏳ PENDING</p><p class="text-4xl font-extrabold mt-1 text-amber-600" id="dashPending">0</p></div>
+      <div class="bg-white p-5 rounded-2xl shadow border-t-4 border-blue-500"><p class="text-xs tracking-widest text-gray-400 font-bold">📊 ATTENDANCE</p><p class="text-4xl font-extrabold mt-1 text-blue-600"><span id="dashPercent">0</span>%</p><div class="w-full bg-gray-100 h-3 rounded-full mt-2 overflow-hidden"><div id="dashProgress" class="bg-blue-500 h-3 rounded-full" style="width:0%"></div></div></div>
+    </div>
+
+
+    <div class="grid md:grid-cols-3 gap-4"><div class="md:col-span-2 bg-white p-5 rounded-2xl shadow"><h3 class="font-bold mb-3">🪑 By Table</h3><div id="dashTables" class="space-y-3"></div></div><div class="bg-white p-5 rounded-2xl shadow"><h3 class="font-bold mb-2">🕑 Recent Arrivals</h3><div id="dashRecent" class="space-y-2 text-sm"></div></div></div>
+    <div class="bg-white p-5 rounded-2xl shadow mt-4"><h3 class="font-bold mb-3">📋 All Guests</h3><div class="flex gap-2 mb-3"><button onclick="filterDash('ALL')" class="bg-black text-white px-3 py-1 rounded-full text-xs">All</button><button onclick="filterDash('Arrived')" class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">Attended</button><button onclick="filterDash('Invited')" class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs">Pending</button><button onclick="showTab('whatsapp')" class="bg-green-600 text-white px-3 py-1 rounded-full text-xs font-bold">📲 Send WhatsApp to ALL →</button></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left border-b text-gray-500 text-xs"><th class="py-2">Guest</th><th>Table</th><th>Code</th><th>Status</th><th>Arrived</th><th>Action</th></tr></thead><tbody id="dashGuestTable"></tbody></table></div></div>
+  </div>
+  
+
+  <div id="mainTab" class="hidden">
+    <div class="grid md:grid-cols-3 gap-4 no-print">
+      <div class="bg-white p-5 rounded-2xl shadow"><h2 class="font-bold mb-3">1. Create Event</h2><input id="eventName" class="w-full border p-2 rounded-lg mb-2" placeholder="Event Name"><input id="eventDate" type="date" class="w-full border p-2 rounded-lg mb-2"><input id="eventLocation" class="w-full border p-2 rounded-lg mb-2" placeholder="Location"><button onclick="createEvent()" class="w-full bg-black text-white p-2 rounded-lg">Create Event</button><div id="eventList" class="mt-3 space-y-2"></div></div>
+      <div class="bg-white p-5 rounded-2xl shadow"><h2 class="font-bold mb-3">2. Create Table</h2><input id="tableName" class="w-full border p-2 rounded-lg mb-2" placeholder="Table e.g USA"><input id="tableCapacity" type="number" class="w-full border p-2 rounded-lg mb-2" value="9"><button onclick="createTable()" class="w-full bg-blue-600 text-white p-2 rounded-lg">Create Table</button><div id="tableList" class="mt-3 space-y-2"></div></div>
+      <div class="bg-white p-5 rounded-2xl shadow"><h2 class="font-bold mb-3">3. Add Guest</h2><select id="tableSelect" class="w-full border p-2 rounded-lg mb-2"></select><input id="guestName" class="w-full border p-2 rounded-lg mb-2" placeholder="Guest Name"><input id="guestPhone" class="w-full border p-2 rounded-lg mb-2" placeholder="Phone e.g 0785014552"><button onclick="addGuest()" class="w-full bg-green-600 text-white p-2 rounded-lg">Add Guest + QR</button><p class="text-[11px] text-gray-400 mt-2">Tip: Phone must start with 256 or 0. Example: 0785014552 or +256785014552</p></div>
+    </div>
+    <!-- WHATSAPP ALL - QUICK BOX IN EVENTS TOO -->
+    <div class="bg-green-50 border-2 border-green-400 p-5 rounded-2xl shadow mt-4 no-print">
+      <div class="flex justify-between items-center flex-wrap gap-2"><h2 class="font-bold text-lg">📲 WhatsApp to ALL Guests</h2><span class="bg-green-600 text-white px-3 py-1 rounded-full text-xs font-bold" id="waCountTop">0 guests with phone</span></div>
+      <p class="text-sm text-gray-600 mt-1">Send invitation to every guest with phone number in one go. It will open WhatsApp one by one - you just press Send each time.</p>
+      <div class="flex gap-2 mt-3 flex-wrap"><button onclick="showTab('whatsapp')" class="bg-green-600 text-white px-6 py-3 rounded-xl font-bold">📲 OPEN WHATSAPP ALL →</button><button onclick="sendWhatsAppAll()" class="bg-black text-white px-6 py-3 rounded-xl font-bold">🚀 START SENDING NOW</button></div>
+    </div>
+    <div class="bg-white p-5 rounded-2xl shadow mt-4 no-print"><h2 class="font-bold mb-3">Guest List</h2><div id="guestList" class="grid md:grid-cols-2 gap-3"></div></div>
+  </div>
+
+  <!-- DESIGN -->
+  <div id="designTab" class="hidden no-print">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-6 rounded-2xl shadow">
+        <h2 class="serif text-2xl font-bold mb-1">🎨 Design</h2>
+        <label class="text-xs font-bold">WEDDING POSTER / PHOTO</label>
+        <div class="border-2 border-dashed border-amber-400 rounded-xl p-4 text-center mt-1 mb-3 bg-amber-50">
+          <div id="noPosterBox"><p class="text-4xl">🖼️</p><p class="text-sm font-bold">No Poster Yet</p><p class="text-xs text-gray-500">Upload your wedding poster / couple photo</p><input type="file" id="posterInput" accept="image/*" onchange="uploadPoster(event)" class="w-full text-sm mt-2"></div>
+          <div id="hasPosterBox" class="hidden"><img id="posterPreview" class="w-full h-56 object-cover rounded-lg"><p class="text-xs text-green-600 font-bold mt-2">✅ Poster is active</p><div class="grid grid-cols-3 gap-2 mt-3"><button onclick="document.getElementById('posterInput2').click()" class="bg-amber-500 text-white p-2.5 rounded-lg font-bold text-sm">🔄 CHANGE</button><button onclick="deletePoster()" class="bg-red-500 text-white p-2.5 rounded-lg font-bold text-sm">🗑️ DELETE</button><button onclick="downloadPoster()" class="bg-blue-600 text-white p-2.5 rounded-lg font-bold text-sm">⬇️ DOWNLOAD</button></div><input type="file" id="posterInput2" accept="image/*" onchange="uploadPoster(event)" class="hidden"></div>
+        </div>
+        <label class="text-xs font-bold">COUPLE</label><input id="designCouple" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" value="James & Sarah">
+        <label class="text-xs font-bold">DATE & TIME</label><div class="flex gap-2"><input id="designDate" type="date" oninput="updateDesignPreview()" class="flex-1 border p-2 rounded-lg mb-2" value="2026-12-20"><input id="designTime" type="time" oninput="updateDesignPreview()" class="border p-2 rounded-lg mb-2" value="14:00"></div>
+        <label class="text-xs font-bold">VENUE</label><input id="designVenue" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" value="Serena Hotel, Kampala">
+        <label class="text-xs font-bold">ADDRESS</label><textarea id="designAddress" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" rows="2">Plot 12, Nile Avenue, Kampala</textarea>
+        <label class="text-xs font-bold">DRESS</label><input id="designDress" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" value="Elegant / Traditional">
+        <label class="text-xs font-bold">RSVP</label><input id="designRsvp" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" value="RSVP: +256 785 014 552">
+        <label class="text-xs font-bold">MESSAGE</label><textarea id="designMessage" oninput="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-2" rows="2">Together with their families, they request the honour of your presence.</textarea>
+        <label class="text-xs font-bold">COLOUR</label><select id="designColor" onchange="updateDesignPreview()" class="w-full border p-2 rounded-lg mb-3"><option value="#b45309">Gold</option><option value="#1e3a8a">Royal Blue</option><option value="#831843">Burgundy</option><option value="#065f46">Emerald</option><option value="#000000">Black</option></select>
+        <button onclick="saveDesign(); alert('Saved!')" class="w-full bg-amber-600 text-white p-3 rounded-xl font-bold">💾 SAVE DESIGN</button>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow"><h3 class="font-bold mb-3">👀 Preview</h3><div id="designPreview"></div><button onclick="downloadPreviewPhoto()" class="w-full mt-3 bg-blue-600 text-white p-3 rounded-xl font-bold">⬇️ DOWNLOAD PREVIEW AS PHOTO</button></div>
+    </div>
+  </div>
+
+  <div id="brandTab" class="hidden no-print">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-6 rounded-2xl shadow"><h2 class="serif text-2xl font-bold">🏷️ Your Brand</h2><label class="text-xs font-bold">YOUR NAME</label><input id="brandName" oninput="updateBrandPreview()" class="w-full border p-2 rounded-lg mb-2" value="Roland Nomicos"><label class="text-xs font-bold">TAGLINE</label><input id="brandTag" oninput="updateBrandPreview()" class="w-full border p-2 rounded-lg mb-2" value="Kampala, Uganda • Event Invite System"><label class="text-xs font-bold">PHONE</label><input id="brandPhone" oninput="updateBrandPreview()" class="w-full border p-2 rounded-lg mb-2" value="+256 785 014 552"><label class="text-xs font-bold">YOUR PHOTO</label><div class="border-2 border-dashed border-teal-400 rounded-xl p-4 text-center bg-teal-50 mb-2"><input type="file" accept="image/*" onchange="uploadLoginPhoto(event)" class="w-full text-sm"><img id="brandPhotoPreview" class="w-24 h-24 rounded-full object-cover mx-auto mt-2 border-2 border-teal-500"></div><label class="text-xs font-bold">SHOW BRAND?</label><select id="brandShow" onchange="updateBrandPreview()" class="w-full border p-2 rounded-lg mb-3"><option value="yes">Yes - Show on every invitation</option><option value="no">No - Hide</option></select><button onclick="saveBrand(); alert('Brand Saved!')" class="w-full bg-teal-600 text-white p-3 rounded-xl font-bold">💾 SAVE BRAND</button></div>
+      <div class="bg-white p-6 rounded-2xl shadow"><h3 class="font-bold mb-3">👀 Footer Preview</h3><div id="brandPreview"></div></div>
+    </div>
+  </div>
+
+  <div id="welcomeTab" class="hidden no-print"><div class="bg-white p-6 rounded-2xl shadow max-w-2xl mx-auto text-center"><h2 class="serif text-2xl font-bold">🎉 Guest Welcome Page</h2><p class="text-sm text-gray-500">Share link with guests. No login needed.</p><div class="bg-gray-100 p-3 rounded-xl mt-3 text-sm break-all" id="welcomeLink"></div><button onclick="showGuestWelcome()" class="w-full mt-3 bg-pink-600 text-white p-3 rounded-xl font-bold">👀 PREVIEW WELCOME PAGE</button><button onclick="copyWelcomeLink()" class="w-full mt-2 bg-black text-white p-3 rounded-xl font-bold">📋 COPY LINK</button></div></div>
+
+  <!-- WHATSAPP ALL - NEW TAB -->
+  <div id="whatsappTab" class="hidden no-print">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-6 rounded-2xl shadow">
+        <h2 class="serif text-2xl font-bold">📲 WhatsApp to ALL Guests</h2>
+        <p class="text-sm text-gray-500">Edit the message once, then send to all. Each guest gets his own Name, Table & Code automatically.</p>
+        <div class="bg-green-50 border p-3 rounded-xl mt-3 flex justify-between"><span>Guests with phone:</span><b id="waTotal">0</b></div>
+        <div class="bg-amber-50 border p-3 rounded-xl mt-2 flex justify-between"><span>Guests without phone:</span><b id="waNoPhone">0 - Cannot send</b></div>
+        <label class="text-xs font-bold mt-4 block">WHICH GUESTS TO SEND TO?</label>
+        <select id="waFilter" onchange="updateWhatsAppPreview()" class="w-full border p-2 rounded-lg mb-3">
+          <option value="ALL">ALL Guests with phone</option>
+          <option value="Invited">Only Pending (Invited) - Not yet arrived</option>
+          <option value="Arrived">Only Arrived - Thank you message</option>
+        </select>
+        <label class="text-xs font-bold">MESSAGE TEMPLATE - Use these: {NAME} {CODE} {TABLE} {COUPLE} {VENUE} {DATE} {TIME}</label>
+        <textarea id="waTemplate" oninput="updateWhatsAppPreview()" class="w-full border-2 border-green-400 p-3 rounded-xl mt-1" rows="8">Hello {NAME} 👋
+
+You are invited to {COUPLE} Wedding 💍
+
+📅 Date: {DATE} • 🕑 Time: {TIME}
+📍 Venue: {VENUE}
+🪑 Your Table: {TABLE}
+🎫 Your Code: {CODE}
+
+Check your invitation here:
+{LINK}
+
+Please show this Code / QR at entrance. It can be used ONCE only.
+
+RSVP: +256 785 014 552
+- Roland Nomicos</textarea>
+        <label class="text-xs font-bold mt-3 block">INCLUDE WELCOME LINK?</label>
+        <select id="waIncludeLink" onchange="updateWhatsAppPreview()" class="w-full border p-2 rounded-lg mb-3"><option value="yes">Yes - Add Welcome Page Link</option><option value="no">No - Just message</option></select>
+        <button onclick="saveWhatsAppTemplate(); alert('Message template saved!')" class="w-full bg-gray-200 p-2 rounded-lg font-bold text-sm">💾 SAVE MESSAGE TEMPLATE</button>
+      </div>
+      <div class="space-y-4">
+        <div class="bg-white p-6 rounded-2xl shadow">
+          <h3 class="font-bold mb-2">👀 Preview - How Guest Sees It</h3>
+          <div class="bg-[#dcf8c6] p-4 rounded-2xl text-sm whitespace-pre-wrap" id="waPreview">Hello...</div>
+          <div class="bg-gray-100 p-3 rounded-xl mt-3 text-xs" id="waProgress">Ready to send. Click START below.</div>
+          <div class="w-full bg-gray-200 h-3 rounded-full mt-2 overflow-hidden"><div id="waBar" class="bg-green-500 h-3 rounded-full" style="width:0%"></div></div>
+          <p class="text-xs text-gray-500 mt-1"><span id="waSentCount">0</span> / <span id="waTotal2">0</span> sent</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl shadow">
+          <h3 class="font-bold mb-3">🚀 Send Actions</h3>
+          <button onclick="sendWhatsAppAll()" class="w-full bg-green-600 text-white p-4 rounded-xl font-bold text-lg">🚀 START SENDING TO ALL</button>
+          <p class="text-xs text-gray-500 mt-2 text-center">It will open WhatsApp for 1st guest. Press SEND in WhatsApp, come back, click NEXT GUEST. Repeat until done. WhatsApp does not allow automatic sending - this is the safe way.</p>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button onclick="nextWhatsAppGuest()" class="bg-black text-white p-3 rounded-xl font-bold">⏭️ NEXT GUEST →</button>
+            <button onclick="stopWhatsAppAll()" class="bg-red-500 text-white p-3 rounded-xl font-bold">⏹️ STOP</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <button onclick="copyAllWhatsApp()" class="bg-blue-600 text-white p-3 rounded-xl font-bold text-sm">📋 COPY ALL MESSAGES</button>
+            <button onclick="downloadWhatsAppCSV()" class="bg-amber-500 text-white p-3 rounded-xl font-bold text-sm">📥 DOWNLOAD LIST (CSV)</button>
+          </div>
+          <div class="mt-4 border-t pt-3"><p class="text-xs font-bold mb-2">CURRENT GUEST TO SEND:</p><div id="waCurrentGuest" class="bg-yellow-50 p-3 rounded-xl text-sm">No guest selected yet. Click START.</div></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow"><h3 class="font-bold mb-2">📋 Guest List for WhatsApp</h3><div id="waGuestList" class="space-y-2 max-h-96 overflow-y-auto"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scanTab" class="hidden no-print">
+    <div class="bg-white p-5 rounded-2xl shadow max-w-2xl mx-auto">
+      <h2 class="font-bold text-2xl mb-1 text-center">📷 SCAN MODE</h2>
+      <p class="text-center text-sm text-gray-500 mb-3" id="scanSubtitle">Scan QR on paper or phone.</p>
+      <div id="cameraStatus" class="bg-blue-50 border p-3 rounded-xl text-sm mb-3"><b>Camera Status:</b> <span id="cameraStatusText">Not started.</span><br><span class="text-xs text-gray-500">URL: <span id="pageUrl"></span></span></div>
+      <div class="bg-yellow-50 border p-3 rounded-xl mb-3"><label class="text-xs font-bold">✅ TYPE CODE</label><div class="flex gap-2 mt-1"><input id="scanInput" class="flex-1 border p-3 rounded-lg text-lg font-bold" placeholder="e.g USA-001"><button onclick="scanGuest(document.getElementById('scanInput').value)" class="bg-yellow-500 px-5 py-3 rounded-lg font-bold">CHECK</button></div></div>
+      <div class="bg-gray-50 border p-3 rounded-xl mb-3"><label class="text-xs font-bold">📷 LIVE CAMERA</label><div id="reader" class="mt-2"></div><div class="flex gap-2 mt-3 justify-center flex-wrap"><button onclick="startCamera()" class="bg-green-600 text-white px-6 py-3 rounded-xl font-bold">▶️ START CAMERA</button><button onclick="stopCamera()" class="bg-gray-600 text-white px-6 py-3 rounded-xl font-bold">⏹️ STOP</button><button onclick="switchCamera()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold">🔄 Switch</button></div></div>
+      <div class="bg-purple-50 border p-3 rounded-xl mb-3"><label class="text-xs font-bold">📸 UPLOAD QR PHOTO</label><input type="file" accept="image/*" capture="environment" onchange="scanFromFile(event)" class="w-full mt-1 text-sm"><div id="qrFileReader" class="hidden"></div></div>
+      <p id="scanResult" class="mt-4 text-center font-bold text-xl min-h-[40px]"></p>
+      <div class="bg-green-50 p-4 rounded-xl mt-3 text-center"><p class="text-xs text-gray-500">YOU HAVE SCANNED TODAY</p><p class="text-4xl font-extrabold text-green-600" id="myScanCount">0</p></div>
+    </div>
+  </div>
+
+  <div id="usersTab" class="hidden no-print"><div class="grid md:grid-cols-2 gap-4"><div class="bg-white p-5 rounded-2xl shadow"><h2 class="font-bold mb-3">Create New User - Admin Only</h2><p class="text-xs bg-yellow-50 p-2 rounded-lg mb-2"><b>Super Admin</b> = Full Access<br><b>Scanner / Viewer</b> = SCAN ONLY</p><input id="newUserName" class="w-full border p-2 rounded-lg mb-2" placeholder="Full Name"><input id="newUserEmail" class="w-full border p-2 rounded-lg mb-2" placeholder="Email"><input id="newUserPass" class="w-full border p-2 rounded-lg mb-2" placeholder="Password"><select id="newUserRole" class="w-full border p-2 rounded-lg mb-2"><option>Super Admin</option><option>Scanner</option><option>Viewer</option><option>Event Manager</option></select><button onclick="createUser()" class="w-full bg-purple-600 text-white p-2 rounded-lg font-bold">Create User + SAVE</button></div><div class="bg-white p-5 rounded-2xl shadow"><h2 class="font-bold mb-3">All Saved Users</h2><div id="userList" class="space-y-2"></div></div></div></div>
+
+  <div id="printTab" class="hidden"><div class="bg-white p-5 rounded-2xl shadow mb-4 no-print"><h2 class="serif text-2xl font-bold">🖨️ Print / ⬇️ Download</h2><div class="flex gap-2 mt-3 flex-wrap"><select id="printTableFilter" onchange="buildPrintArea()" class="border p-2 rounded-lg"><option value="ALL">ALL</option></select><input id="printSearch" oninput="buildPrintArea()" class="border p-2 rounded-lg" placeholder="Search name"><button onclick="buildPrintArea(); window.print()" class="bg-pink-600 text-white px-6 py-3 rounded-xl font-bold">🖨️ PRINT ALL / PDF</button><button onclick="downloadAllPhotos()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold">⬇️ DOWNLOAD ALL PHOTOS</button><button onclick="showTab('whatsapp')" class="bg-green-600 text-white px-6 py-3 rounded-xl font-bold">📲 WHATSAPP ALL</button></div><p id="downloadProgress" class="text-sm font-bold text-blue-600 mt-2"></p></div><div id="printArea"></div></div>
+</div>
+
+<div id="downloadArea" style="position:fixed; left:-9999px; top:0; width:520px; background:white;"></div>
+<div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 no-print"><div class="bg-white w-full max-w-md p-5 rounded-2xl shadow-xl"><h2 class="font-bold text-xl mb-3">✏️ Edit Guest</h2><input type="hidden" id="editGuestId"><label class="text-xs font-bold">Name:</label><input id="editGuestName" class="w-full border-2 border-blue-500 p-3 rounded-lg mb-2"><label class="text-xs font-bold">Phone:</label><input id="editGuestPhone" class="w-full border p-2 rounded-lg mb-2"><label class="text-xs font-bold">Table:</label><select id="editGuestTable" class="w-full border p-2 rounded-lg mb-2"></select><label class="text-xs font-bold">Status:</label><select id="editGuestStatus" class="w-full border p-2 rounded-lg mb-3"><option>Invited</option><option>Arrived</option></select><div class="flex gap-2"><button onclick="saveEditGuest()" class="flex-1 bg-green-600 text-white p-3 rounded-lg font-bold">SAVE</button><button onclick="closeEdit()" class="flex-1 bg-gray-200 p-3 rounded-lg font-bold">Cancel</button></div></div></div>
+
+<script>
+let DEFAULT_USERS=[{email:"admin@event.com",pass:"admin123",name:"Admin (Roland)",role:"Super Admin"},{email:"manager@event.com",pass:"manager123",name:"Manager",role:"Event Manager"},{email:"scanner@event.com",pass:"scan123",name:"Checker",role:"Scanner"}];
+const PRIV={"Super Admin":["VIEW_DASHBOARD","CREATE_EVENT","CREATE_TABLE","ADD_GUEST","EDIT_GUEST","DELETE_GUEST","SCAN","MANAGE_USERS","DESIGN","BRAND","PRINT","DOWNLOAD","WELCOME","WHATSAPP"],"Event Manager":["SCAN"],"Scanner":["SCAN"],"Viewer":["SCAN"]};
+function can(perm){ if(!currentUser) return false; let list=PRIV[currentUser.role]||[]; return list.includes(perm); }
+function isAdmin(){ return currentUser && currentUser.role==="Super Admin"; }
+function denyIfNot(perm, msg){ if(!can(perm)){ alert("⛔ ACCESS DENIED\n\n" + (msg || "Only Super Admin (Roland) can do this.")); return true; } return false; }
+function applyPermissions(){ if(!currentUser) return; let roleEl=document.getElementById('userRole'); let msgEl=document.getElementById('roleMessage'); let banner=document.getElementById('scannerBanner'); roleEl.innerText="Role: "+currentUser.role; if(isAdmin()){ roleEl.style.color="#b45309"; msgEl.innerText="👑 You are Admin - Full Access"; msgEl.style.color="green"; banner.classList.add('hidden'); ["navDashboard","navMain","navDesign","navBrand","navWelcome","navScan","navUsers","navPrint","navWhatsApp"].forEach(id=>{ document.getElementById(id).style.display='inline-block'; }); document.getElementById('stats').style.display='block'; showTab('dashboard'); } else { roleEl.style.color="#dc2626"; msgEl.innerText="📷 You are "+currentUser.role+" - SCAN ONLY."; msgEl.style.color="red"; banner.classList.remove('hidden'); document.getElementById('scannerCount').innerText=myScanCount; ["navDashboard","navMain","navDesign","navBrand","navWelcome","navUsers","navPrint","navWhatsApp"].forEach(id=>{ document.getElementById(id).style.display='none'; }); document.getElementById('navScan').style.display='inline-block'; document.getElementById('stats').style.display='none'; showTab('scan'); document.getElementById('scanSubtitle').innerText="Hello "+currentUser.name+" - SCAN ONLY."; } }
+function showTab(t){ if(currentUser && !isAdmin()){ if(t!=='scan'){ alert("⛔ ACCESS DENIED - Only Admin can open "+t+". You are "+currentUser.role+" - SCAN ONLY."); t='scan'; } } ['dashboardTab','mainTab','designTab','brandTab','welcomeTab','whatsappTab','scanTab','usersTab','printTab'].forEach(id=>document.getElementById(id).classList.add('hidden')); if(t==='dashboard'){ if(denyIfNot("VIEW_DASHBOARD")) return; document.getElementById('dashboardTab').classList.remove('hidden'); } if(t==='main'){ if(denyIfNot("CREATE_EVENT")) return; document.getElementById('mainTab').classList.remove('hidden'); } if(t==='design'){ if(denyIfNot("DESIGN")) return; document.getElementById('designTab').classList.remove('hidden'); updatePosterBox(); } if(t==='brand'){ if(denyIfNot("BRAND")) return; document.getElementById('brandTab').classList.remove('hidden'); loadBrandToForm(); updateBrandPreview(); } if(t==='welcome'){ if(denyIfNot("WELCOME")) return; document.getElementById('welcomeTab').classList.remove('hidden'); updateWelcomePage(); } if(t==='whatsapp'){ if(denyIfNot("WHATSAPP","Only Admin can send WhatsApp to all.")) return; document.getElementById('whatsappTab').classList.remove('hidden'); updateWhatsAppPreview(); } if(t==='scan'){ document.getElementById('scanTab').classList.remove('hidden'); document.getElementById('pageUrl').innerText=location.href; } if(t==='users'){ if(denyIfNot("MANAGE_USERS")) return; document.getElementById('usersTab').classList.remove('hidden'); } if(t==='print'){ if(denyIfNot("PRINT")) return; document.getElementById('printTab').classList.remove('hidden'); buildPrintArea(); } if(isAdmin()) renderDashboard(); }
+let myScanCount=0;
+function loadData(k,d){ try{ let v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function saveData(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let users=loadData('wedding_users', DEFAULT_USERS);
+let events=loadData('wedding_events', []);
+let tables=loadData('wedding_tables', []);
+let guests=loadData('wedding_guests', []);
+let currentUser=null; let html5Qr=null; let dashFilter='ALL'; let currentCamera='environment'; let cameraRunning=false;
+let design=loadData('wedding_design', {poster:'',couple:'James & Sarah',date:'2026-12-20',time:'14:00',venue:'Serena Hotel, Kampala',address:'Plot 12, Nile Avenue, Kampala',dress:'Elegant / Traditional',rsvp:'RSVP: +256 785 014 552',message:'Together with their families, they request the honour of your presence.',color:'#b45309'});
+let loginPhotoCustom=loadData('login_photo_custom', '');
+let brand=loadData('wedding_brand', {name:'Roland Nomicos', tag:'Kampala, Uganda • Event Invite System', phone:'+256 785 014 552', show:'yes'});
+let waTemplateSaved=loadData('wa_template', '');
+let waQueue=[]; let waIndex=0; let waSending=false;
+function saveAll(){ saveData('wedding_users', users); saveData('wedding_events', events); saveData('wedding_tables', tables); saveData('wedding_guests', guests); saveData('wedding_design', design); saveData('login_photo_custom', loginPhotoCustom); saveData('wedding_brand', brand); saveData('wa_template', waTemplateSaved); updateSavedUsersInfo(); }
+function applyLoginPhoto(){ let img=document.getElementById('loginPhoto'); let top=document.getElementById('topAvatar'); let brandPrev=document.getElementById('brandPhotoPreview'); let welcomeSmall=document.getElementById('welcomeOwnerSmall'); let welcomeOwner=document.getElementById('welcomeOwnerPhoto'); if(loginPhotoCustom && loginPhotoCustom.length>100){ if(img){ img.src=loginPhotoCustom; img.style.display='block'; document.getElementById('loginPhotoFallback').style.display='none'; } if(top){ top.src=loginPhotoCustom; top.style.display='block'; } if(brandPrev) brandPrev.src=loginPhotoCustom; if(welcomeSmall) welcomeSmall.src=loginPhotoCustom; if(welcomeOwner) welcomeOwner.src=loginPhotoCustom; } else { if(img) img.src='login-photo.jpg'; if(top) top.src='login-photo.jpg'; if(brandPrev) brandPrev.src='login-photo.jpg'; if(welcomeSmall) welcomeSmall.src='login-photo.jpg'; } }
+function uploadLoginPhoto(e){ if(!isAdmin() && currentUser){ alert("⛔ Only Admin can change login photo."); return; } let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(ev){ loginPhotoCustom=ev.target.result; saveAll(); applyLoginPhoto(); updateBrandPreview(); alert('✅ Photo Saved!'); }; r.readAsDataURL(f); }
+function loadBrandToForm(){ document.getElementById('brandName').value=brand.name; document.getElementById('brandTag').value=brand.tag; document.getElementById('brandPhone').value=brand.phone; document.getElementById('brandShow').value=brand.show; }
+function saveBrand(){ if(denyIfNot("BRAND")) return; brand.name=document.getElementById('brandName').value; brand.tag=document.getElementById('brandTag').value; brand.phone=document.getElementById('brandPhone').value; brand.show=document.getElementById('brandShow').value; saveAll(); updateBrandPreview(); updateDesignPreview(); render(); }
+function updateBrandPreview(){ let b={ name:document.getElementById('brandName')?.value||brand.name, tag:document.getElementById('brandTag')?.value||brand.tag, phone:document.getElementById('brandPhone')?.value||brand.phone, show:document.getElementById('brandShow')?.value||brand.show }; let photo=loginPhotoCustom || 'login-photo.jpg'; let el=document.getElementById('brandPreview'); if(el) el.innerHTML=buildBrandFooter(b, photo); }
+function buildBrandFooter(b, photo){ if(b.show==='no') return '<div class="text-center text-gray-400 text-sm p-4 border rounded-xl">Brand HIDDEN</div>'; return '<div style="display:flex; align-items:center; gap:12px; background:#f8f5f0; border:1px solid #eee; border-radius:12px; padding:12px;"><img src="'+photo+'" onerror="this.style.display=\'none\'" style="width:56px; height:56px; border-radius:50%; object-fit:cover; border:2px solid #b45309;"><div style="text-align:left;"><p style="font-weight:800; font-size:14px; margin:0;">'+b.name+'</p><p style="font-size:11px; color:#666; margin:0;">'+b.tag+'</p><p style="font-size:11px; color:#b45309; font-weight:bold; margin:2px 0 0 0;">📞 '+b.phone+'</p></div></div>'; }
+// ===== WHATSAPP ALL - NEW =====
+function formatPhone(raw){
+  if(!raw) return '';
+  let p = String(raw).replace(/[\s\-\(\)]/g,'');
+  if(p.startsWith('+')) p=p.substring(1);
+  if(p.startsWith('0')) p='256'+p.substring(1);
+  if(p.startsWith('256') && p.length>=12) return p;
+  return p;
+}
+function buildGuestMessage(g){
+  let tmpl=document.getElementById('waTemplate').value;
+  let link = document.getElementById('waIncludeLink').value==='yes' ? (location.href.split('?')[0]+'?guest=1') : '';
+  let dateStr=''; try{ dateStr=new Date(design.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ dateStr=design.date; }
+  return tmpl.replaceAll('{NAME}', g.name).replaceAll('{CODE}', g.code).replaceAll('{TABLE}', g.tableName).replaceAll('{COUPLE}', design.couple).replaceAll('{VENUE}', design.venue+' '+design.address).replaceAll('{DATE}', dateStr).replaceAll('{TIME}', design.time).replaceAll('{LINK}', link);
+}
+function getWhatsAppList(){
+  let filter=document.getElementById('waFilter').value;
+  let list=guests.filter(g=> g.phone && formatPhone(g.phone).length>=10 );
+  if(filter!=='ALL') list=list.filter(g=> g.status===filter);
+  return list;
+}
+function updateWhatsAppPreview(){
+  let list=getWhatsAppList();
+  let noPhone=guests.filter(g=> !g.phone || formatPhone(g.phone).length<10).length;
+  document.getElementById('waTotal').innerText=list.length;
+  document.getElementById('waTotal2').innerText=list.length;
+  document.getElementById('waNoPhone').innerText=noPhone+' - Add phone to send';
+  document.getElementById('waCountTop').innerText=list.length+' guests with phone';
+  let sample=list[0] || {name:'SAMPLE GUEST', code:'VIP-001', tableName:'VIP'};
+  document.getElementById('waPreview').innerText=buildGuestMessage(sample);
+  document.getElementById('waGuestList').innerHTML=list.map((g,i)=>'<div class="flex justify-between items-center bg-gray-50 p-2 rounded-lg text-sm"><span><b>'+(i+1)+'. '+g.name+'</b><br><span class="text-xs text-gray-500">'+formatPhone(g.phone)+' • Table '+g.tableName+' • '+g.code+'</span></span><button onclick="sendWhatsAppSingle('+g.id+')" class="bg-green-600 text-white px-3 py-1 rounded-lg text-xs font-bold">Send →</button></div>').join('') || '<p class="text-gray-400 text-sm">No guests with phone. Add phone numbers first.</p>';
+  // Save template automatically
+  waTemplateSaved=document.getElementById('waTemplate').value; saveData('wa_template', waTemplateSaved);
+  // Progress
+  if(waQueue.length>0){
+    let pct=Math.round((waIndex/waQueue.length)*100);
+    document.getElementById('waBar').style.width=pct+'%';
+    document.getElementById('waSentCount').innerText=waIndex;
+  }
+}
+function saveWhatsAppTemplate(){ waTemplateSaved=document.getElementById('waTemplate').value; saveAll(); }
+function sendWhatsAppSingle(id){
+  if(denyIfNot("WHATSAPP")) return;
+  let g=guests.find(x=>x.id==id); if(!g) return;
+  let phone=formatPhone(g.phone);
+  if(!phone) return alert('No phone for '+g.name);
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(buildGuestMessage(g)), '_blank');
+}
+function sendWhatsApp(g){
+  // Old single send - now uses template
+  sendWhatsAppSingle(g.id);
+}
+function sendWhatsAppAll(){
+  if(denyIfNot("WHATSAPP")) return;
+  let list=getWhatsAppList();
+  if(list.length===0) return alert('No guests with phone numbers.\n\nAdd phone numbers in Guest List first.\nExample: 0785014552');
+  if(!confirm('📲 Send WhatsApp to '+list.length+' guests?\n\nIt will open WhatsApp for the 1st guest.\nPress SEND in WhatsApp, then come back and click NEXT GUEST.\n\nContinue?')) return;
+  waQueue=list; waIndex=0; waSending=true;
+  document.getElementById('waProgress').innerText='🚀 Started - Sending 1/'+list.length;
+  openCurrentWhatsAppGuest();
+}
+function openCurrentWhatsAppGuest(){
+  if(!waSending || waIndex>=waQueue.length){
+    document.getElementById('waProgress').innerText='✅ DONE! All '+waQueue.length+' guests opened.';
+    document.getElementById('waBar').style.width='100%';
+    waSending=false;
+    alert('✅ Done! You opened WhatsApp for all '+waQueue.length+' guests.');
+    return;
+  }
+  let g=waQueue[waIndex];
+  let phone=formatPhone(g.phone);
+  document.getElementById('waCurrentGuest').innerHTML='<b>'+(waIndex+1)+' / '+waQueue.length+'</b> - <b>'+g.name+'</b><br>📞 '+phone+' • Table '+g.tableName+' • Code '+g.code+'<br><span class="text-xs text-gray-500">WhatsApp opened. Press SEND in WhatsApp, then click NEXT GUEST here.</span>';
+  document.getElementById('waProgress').innerText='📲 Now: '+(waIndex+1)+'/'+waQueue.length+' - '+g.name+' - Press SEND in WhatsApp, then NEXT GUEST';
+  document.getElementById('waSentCount').innerText=waIndex;
+  document.getElementById('waBar').style.width=Math.round((waIndex/waQueue.length)*100)+'%';
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(buildGuestMessage(g)), '_blank');
+}
+function nextWhatsAppGuest(){
+  if(!waSending) return alert('Click START SENDING TO ALL first.');
+  waIndex++;
+  if(waIndex>=waQueue.length){ openCurrentWhatsAppGuest(); return; }
+  openCurrentWhatsAppGuest();
+}
+function stopWhatsAppAll(){ waSending=false; waQueue=[]; waIndex=0; document.getElementById('waProgress').innerText='⏹️ Stopped. Click START to begin again.'; document.getElementById('waCurrentGuest').innerText='Stopped.'; }
+function copyAllWhatsApp(){
+  if(denyIfNot("WHATSAPP")) return;
+  let list=getWhatsAppList();
+  if(list.length===0) return alert('No guests with phone.');
+  let text=list.map((g,i)=> (i+1)+'. '+g.name+' - '+formatPhone(g.phone)+' - Table '+g.tableName+' - Code '+g.code+'\n'+buildGuestMessage(g)+'\n---').join('\n');
+  navigator.clipboard.writeText(text).then(()=>alert('✅ Copied '+list.length+' messages!\nPaste in WhatsApp / Notes.')).catch(()=>{ let ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); alert('Copied!'); });
+}
+function downloadWhatsAppCSV(){
+  if(denyIfNot("WHATSAPP")) return;
+  let list=getWhatsAppList();
+  if(list.length===0) return alert('No guests with phone.');
+  let csv='Name,Phone,Table,Code,Status,Message\n';
+  list.forEach(g=>{ let msg=buildGuestMessage(g).replace(/"/g,'""').replace(/\n/g,' '); csv+='"'+g.name+'","'+formatPhone(g.phone)+'","'+g.tableName+'","'+g.code+'","'+g.status+'","'+msg+'"\n'; });
+  let blob=new Blob([csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='WhatsApp_Guests.csv'; a.click();
+}
+function showGuestWelcome(){ document.getElementById('loginPage').classList.add('hidden'); document.getElementById('app').classList.add('hidden'); document.getElementById('guestWelcomePage').classList.remove('hidden'); updateWelcomePage(); window.scrollTo(0,0); }
+function closeGuestWelcome(){ document.getElementById('guestWelcomePage').classList.add('hidden'); if(currentUser){ document.getElementById('app').classList.remove('hidden'); } else { document.getElementById('loginPage').classList.remove('hidden'); } }
+function copyWelcomeLink(){ let link=location.href.split('?')[0]+'?guest=1'; navigator.clipboard.writeText(link).then(()=>alert('Link copied:\n'+link)).catch(()=>alert('Copy this link:\n'+link)); }
+function updateWelcomePage(){ let dateStr=''; try{ dateStr=new Date(design.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric', month:'long', year:'numeric'}); }catch(e){ dateStr=design.date; } document.getElementById('welcomeCouple').innerText=design.couple; document.getElementById('welcomeDateVenue').innerText=dateStr+' • '+design.venue; document.getElementById('welcomeMessage').innerText=design.message; document.getElementById('welcomeDate').innerText=dateStr; document.getElementById('welcomeTime').innerText=design.time; document.getElementById('welcomeDress').innerText=design.dress; document.getElementById('welcomeVenue').innerText=design.venue; document.getElementById('welcomeAddress').innerText=design.address; document.getElementById('welcomeRsvp').innerText=design.rsvp; document.getElementById('welcomeBrandName').innerText=brand.name; document.getElementById('welcomeBrandTag').innerText=brand.tag; document.getElementById('welcomeFooterBrand').innerText='Powered by '+brand.name+' • '+brand.phone; document.getElementById('welcomeLink').innerText='Your link: '+location.href.split('?')[0]+'?guest=1'; let posterEl=document.getElementById('welcomePoster'); let ownerEl=document.getElementById('welcomeOwnerPhoto'); let fallback=document.getElementById('welcomeHeaderFallback'); if(design.poster){ posterEl.src=design.poster; posterEl.style.display='block'; ownerEl.style.display='none'; fallback.style.display='none'; } else if(loginPhotoCustom){ ownerEl.src=loginPhotoCustom; ownerEl.style.display='block'; posterEl.style.display='none'; fallback.style.display='none'; } else { posterEl.style.display='none'; ownerEl.style.display='block'; fallback.style.display='none'; } applyLoginPhoto(); }
+function checkMyInvitation(){ let code=(document.getElementById('guestCodeInput').value||'').trim().toUpperCase(); let res=document.getElementById('guestCheckResult'); if(!code){ res.innerHTML='<p class="text-center text-red-500 font-bold">Type your Code first</p>'; return; } let g=guests.find(x=>x.code===code); if(!g){ res.innerHTML='<div class="bg-red-50 border p-3 rounded-xl text-center"><p class="font-bold text-red-600">❌ Code Not Found</p></div>'; return; } let statusHtml = g.status==='Arrived' ? '<span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">✅ Already Arrived</span>' : '<span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">⏳ Pending - Waiting for you!</span>'; res.innerHTML='<div class="bg-white border p-4 rounded-xl text-center shadow"><p class="text-xs tracking-widest text-gray-400">WELCOME</p><h3 class="text-2xl font-extrabold">'+g.name+'</h3><p class="text-sm mt-1"><b>Table:</b> '+g.tableName+' • <b>Code:</b> '+g.code+'</p><div class="mt-2">'+statusHtml+'</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='+g.code+'" class="w-32 h-32 mx-auto mt-3 border p-1 rounded-lg"></div>'; }
+function updateSavedUsersInfo(){ let el=document.getElementById('savedUsersInfo'); if(el) el.innerText='Saved: '+users.map(u=>u.email).join(', '); }
+function setCameraStatus(m,c){ let el=document.getElementById('cameraStatusText'); if(el){ el.innerText=m; el.style.color=c||'black'; } }
+function login(){ let e=document.getElementById('email').value.trim().toLowerCase(); let p=document.getElementById('password').value.trim(); users=loadData('wedding_users', DEFAULT_USERS); let u=users.find(x=> x.email.trim().toLowerCase()===e && x.pass.trim()===p); if(!u){ document.getElementById('loginError').classList.remove('hidden'); return; } currentUser=u; document.getElementById('loginPage').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); document.getElementById('userName').innerText=u.name; document.getElementById('userRole').innerText="Role: "+u.role; document.getElementById('pageUrl').innerText=location.href; loadDesignToForm(); loadBrandToForm(); updateDesignPreview(); updateBrandPreview(); if(waTemplateSaved) document.getElementById('waTemplate').value=waTemplateSaved; applyPermissions(); render(); }
+function logout(){ saveAll(); stopCamera(); currentUser=null; myScanCount=0; stopWhatsAppAll(); document.getElementById('app').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden'); document.getElementById('email').value=''; document.getElementById('password').value=''; applyLoginPhoto(); updateSavedUsersInfo(); }
+function filterDash(f){ if(denyIfNot("VIEW_DASHBOARD")) return; dashFilter=f; renderDashboard(); }
+function renderDashboard(){ if(!isAdmin()) return; let total=guests.length; let attended=guests.filter(g=>g.status==='Arrived').length; let pending=total-attended; let percent=total===0?0:Math.round((attended/total)*100); document.getElementById('dashTotal').innerText=total; document.getElementById('dashAttended').innerText=attended; document.getElementById('dashPending').innerText=pending; document.getElementById('dashPercent').innerText=percent; document.getElementById('dashProgress').style.width=percent+'%'; document.getElementById('stats').innerText='Total: '+total+' | Attended: '+attended+' | Pending: '+pending; let tablesHtml=''; tables.forEach(t=>{ let tg=guests.filter(g=>g.tableId==t.id); let arr=tg.filter(g=>g.status==='Arrived').length; let pct=tg.length===0?0:Math.round((arr/tg.length)*100); tablesHtml+='<div class="border rounded-xl p-3"><div class="flex justify-between text-sm"><span class="font-bold">Table '+t.name+'</span><span>'+arr+'/'+tg.length+' • '+pct+'%</span></div><div class="w-full bg-gray-100 h-2 rounded-full mt-2 overflow-hidden"><div class="bg-amber-500 h-2 rounded-full" style="width:'+pct+'%"></div></div></div>'; }); document.getElementById('dashTables').innerHTML=tablesHtml || '<p class="text-gray-400 text-sm">No tables yet</p>'; let recent=guests.filter(g=>g.status==='Arrived').slice(-5).reverse(); document.getElementById('dashRecent').innerHTML=recent.length===0?'<p class="text-gray-400">No arrivals yet</p>':recent.map(g=>'<div class="flex justify-between bg-green-50 p-2 rounded-lg"><span><b>'+g.name+'</b><br><span class="text-xs text-gray-500">Table '+g.tableName+' • '+g.code+'</span></span><span class="text-xs text-green-600 font-bold">'+(g.arrivedAt||'')+'</span></div>').join(''); let list=guests.filter(g=>dashFilter==='ALL'||g.status===dashFilter); document.getElementById('dashGuestTable').innerHTML=list.map(g=>'<tr class="border-b"><td class="py-2 font-bold">'+g.name+'</td><td>'+g.tableName+'</td><td class="font-mono font-bold">'+g.code+'</td><td><span class="px-2 py-1 rounded-full text-xs '+(g.status==='Arrived'?'bg-green-100 text-green-700':'bg-amber-100 text-amber-700')+'">'+g.status+'</span></td><td class="text-xs">'+(g.arrivedAt||'-')+'</td><td><button onclick="openEditGuest('+g.id+')" class="text-blue-600 text-xs font-bold">✏️ Edit</button> <button onclick="sendWhatsAppSingle('+g.id+')" class="text-green-600 text-xs font-bold">📲 WA</button></td></tr>').join('') || '<tr><td colspan="6" class="py-4 text-center text-gray-400">No guests</td></tr>'; }
+function downloadPreviewPhoto(){ if(denyIfNot("DOWNLOAD")) return; saveDesign(); downloadInvitationAsPhoto({name:'SAMPLE GUEST',tableName:'VIP',code:'VIP-001'}, 'Preview_Invitation'); }
+function downloadGuestPhoto(id){ if(denyIfNot("DOWNLOAD")) return; let g=guests.find(x=>x.id==id); if(!g) return alert('Guest not found'); downloadInvitationAsPhoto(g, 'Invitation_' + g.name.replace(/[^A-Z0-9]/gi,'_') + '_' + g.code); }
+function downloadInvitationAsPhoto(g, filename){ let progress=document.getElementById('downloadProgress'); if(progress) progress.innerText='⏳ Creating photo for '+g.name+'...'; let area=document.getElementById('downloadArea'); area.innerHTML=buildInvitationCard(g, design); setTimeout(function(){ html2canvas(area, {scale:2, useCORS:true, allowTaint:true, backgroundColor:'#ffffff'}).then(function(canvas){ let link=document.createElement('a'); link.download=(filename||'Invitation')+'.png'; link.href=canvas.toDataURL('image/png'); document.body.appendChild(link); link.click(); document.body.removeChild(link); if(progress) progress.innerText='✅ Downloaded: '+(filename||'Invitation')+'.png'; setTimeout(()=>{ area.innerHTML=''; },500); }).catch(function(err){ alert('Download failed: '+err); }); },1200); }
+function downloadAllPhotos(){ if(denyIfNot("DOWNLOAD")) return; let filter=document.getElementById('printTableFilter').value; let list=guests.filter(g=> filter==='ALL' || g.tableName===filter); if(list.length===0) return alert('No guests'); if(!confirm('Download '+list.length+' photos?')) return; let i=0; let progress=document.getElementById('downloadProgress'); function next(){ if(i>=list.length){ if(progress) progress.innerText='✅ Done!'; return; } let g=list[i]; if(progress) progress.innerText='⬇️ Downloading '+(i+1)+'/'+list.length+': '+g.name+'...'; downloadInvitationAsPhoto(g, 'Invitation_' + g.name.replace(/[^A-Z0-9]/gi,'_') + '_' + g.code); i++; setTimeout(next,2500); } next(); }
+function startCamera(){ if(!window.isSecureContext){ setCameraStatus('❌ Needs HTTPS.', 'red'); alert('Camera needs HTTPS. Use Type Code.'); return; } setCameraStatus('Starting...', 'blue'); if(html5Qr && cameraRunning){ html5Qr.stop().then(()=>{cameraRunning=false; doStartCamera();}).catch(()=>doStartCamera()); } else doStartCamera(); }
+function doStartCamera(){ try{ if(!html5Qr) html5Qr=new Html5Qrcode("reader"); html5Qr.start({facingMode:currentCamera},{fps:10,qrbox:{width:250,height:250}},function(d){ scanGuest(d); },function(){}).then(()=>{ cameraRunning=true; setCameraStatus('✅ Camera RUNNING', 'green'); }).catch(err=>{ setCameraStatus('❌ Failed: '+err, 'red'); }); }catch(e){ setCameraStatus('❌ Error: '+e.message, 'red'); } }
+function switchCamera(){ currentCamera=(currentCamera==='environment'?'user':'environment'); if(cameraRunning && html5Qr){ html5Qr.stop().then(()=>{cameraRunning=false; doStartCamera();}).catch(()=>doStartCamera()); } else startCamera(); }
+function stopCamera(){ if(html5Qr && cameraRunning){ html5Qr.stop().then(()=>{ cameraRunning=false; setCameraStatus('Stopped.', 'black'); document.getElementById('reader').innerHTML=''; }).catch(()=>{cameraRunning=false;}); } }
+function scanFromFile(e){ let f=e.target.files[0]; if(!f) return; setCameraStatus('Reading photo...', 'blue'); let fq=new Html5Qrcode("qrFileReader"); fq.scanFile(f, true).then(d=>{ setCameraStatus('✅ QR: '+d, 'green'); scanGuest(d); }).catch(err=>{ setCameraStatus('❌ Could not read photo', 'red'); }); }
+function uploadPoster(e){ if(denyIfNot("DESIGN")) return; let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(ev){ design.poster=ev.target.result; saveAll(); updatePosterBox(); updateDesignPreview(); updateWelcomePage(); alert("✅ Poster CHANGED!"); }; r.readAsDataURL(f); e.target.value=''; }
+function deletePoster(){ if(denyIfNot("DESIGN")) return; if(!design.poster) return alert("No poster to delete."); if(!confirm("🗑️ DELETE POSTER?")) return; design.poster=''; saveAll(); updatePosterBox(); updateDesignPreview(); updateWelcomePage(); alert("✅ Poster DELETED."); }
+function downloadPoster(){ if(denyIfNot("DESIGN")) return; if(!design.poster) return alert("No poster."); let a=document.createElement('a'); a.href=design.poster; a.download='Wedding-Poster.png'; a.click(); }
+function updatePosterBox(){ let noBox=document.getElementById('noPosterBox'); let hasBox=document.getElementById('hasPosterBox'); let preview=document.getElementById('posterPreview'); if(!noBox || !hasBox) return; if(design.poster){ noBox.classList.add('hidden'); hasBox.classList.remove('hidden'); preview.src=design.poster; } else { noBox.classList.remove('hidden'); hasBox.classList.add('hidden'); } }
+function loadDesignToForm(){ document.getElementById('designCouple').value=design.couple; document.getElementById('designDate').value=design.date; document.getElementById('designTime').value=design.time; document.getElementById('designVenue').value=design.venue; document.getElementById('designAddress').value=design.address; document.getElementById('designDress').value=design.dress; document.getElementById('designRsvp').value=design.rsvp; document.getElementById('designMessage').value=design.message; document.getElementById('designColor').value=design.color; updatePosterBox(); }
+function saveDesign(){ if(denyIfNot("DESIGN")) return; design.couple=document.getElementById('designCouple').value; design.date=document.getElementById('designDate').value; design.time=document.getElementById('designTime').value; design.venue=document.getElementById('designVenue').value; design.address=document.getElementById('designAddress').value; design.dress=document.getElementById('designDress').value; design.rsvp=document.getElementById('designRsvp').value; design.message=document.getElementById('designMessage').value; design.color=document.getElementById('designColor').value; saveAll(); updateDesignPreview(); render(); }
+function updateDesignPreview(){ let d={ poster:design.poster, couple:document.getElementById('designCouple')?.value||design.couple, date:document.getElementById('designDate')?.value||design.date, time:document.getElementById('designTime')?.value||design.time, venue:document.getElementById('designVenue')?.value||design.venue, address:document.getElementById('designAddress')?.value||design.address, dress:document.getElementById('designDress')?.value||design.dress, rsvp:document.getElementById('designRsvp')?.value||design.rsvp, message:document.getElementById('designMessage')?.value||design.message, color:document.getElementById('designColor')?.value||design.color }; let el=document.getElementById('designPreview'); if(el) el.innerHTML=buildInvitationCard({name:'SAMPLE GUEST',tableName:'VIP',code:'VIP-001'}, d); }
+function buildInvitationCard(g,d){ let dateStr=''; try{ dateStr=new Date(d.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ dateStr=d.date; } let posterHtml=d.poster ? '<img src="'+d.poster+'" style="width:100%; height:260px; object-fit:cover; display:block;">' : '<div style="width:100%; height:180px; background:linear-gradient(135deg,'+d.color+', #000); display:flex; align-items:center; justify-content:center; color:white; font-size:40px;">💍</div>'; let brandHtml=''; if(brand.show==='yes'){ let photo=loginPhotoCustom || 'login-photo.jpg'; brandHtml='<div style="border-top:1px solid #eee; margin-top:14px; padding-top:12px; display:flex; align-items:center; gap:10px; background:#f8f5f0; border-radius:10px; padding:10px;"><img src="'+photo+'" onerror="this.style.display=\'none\'" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid '+d.color+';"><div style="text-align:left;"><p style="font-weight:800; font-size:13px; margin:0;">'+brand.name+'</p><p style="font-size:10px; color:#666; margin:0;">'+brand.tag+'</p><p style="font-size:10px; color:'+d.color+'; font-weight:bold; margin:0;">📞 '+brand.phone+'</p></div><div style="margin-left:auto; font-size:20px;">💍</div></div><p style="font-size:9px; color:#aaa; margin-top:6px;">Powered by '+brand.name+'</p>'; } return '<div class="invite-card"><div>'+posterHtml+'</div><div style="padding:20px; text-align:center;"><p style="font-size:10px; letter-spacing:4px; color:'+d.color+'; font-weight:bold;">✨ YOU ARE INVITED ✨</p><p class="script" style="font-size:42px; line-height:1; margin:8px 0;">'+d.couple+'</p><p style="font-size:13px; color:#555;">'+d.message+'</p><div style="border-top:1px solid #eee; border-bottom:1px solid #eee; padding:10px 0; margin:12px 0;"><p style="font-size:15px; font-weight:700;">📅 '+dateStr+' • 🕑 '+(d.time||'')+'</p><p style="font-size:14px; font-weight:600;">📍 '+d.venue+'</p><p style="font-size:12px; color:#666;">'+d.address+'</p><p style="font-size:12px;"><b>Dress:</b> '+d.dress+' | '+d.rsvp+'</p></div><p style="font-size:11px; letter-spacing:2px; color:#888;">THIS INVITATION IS FOR</p><h2 style="font-size:30px; font-weight:800;">'+g.name+'</h2><p><b>Table:</b> '+g.tableName+' • <b>Code:</b> '+g.code+'</p><div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:10px;"><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='+g.code+'" style="width:120px; height:120px; border:2px solid '+d.color+'; padding:4px; border-radius:8px;"><div style="text-align:left; font-size:12px; color:#555;"><b>Please bring this card.</b><br>Show QR at entrance.<br>Can be used <b>ONCE</b> only.<br><br>Code: <b>'+g.code+'</b></div></div>'+brandHtml+'</div></div>'; }
+function createEvent(){ if(denyIfNot("CREATE_EVENT")) return; let n=document.getElementById('eventName').value.trim(); if(!n) return alert('Enter event name'); events.push({id:Date.now(),name:n,date:document.getElementById('eventDate').value,location:document.getElementById('eventLocation').value}); document.getElementById('eventName').value=''; saveAll(); render(); alert('Event Created'); }
+function createTable(){ if(denyIfNot("CREATE_TABLE")) return; let n=document.getElementById('tableName').value.trim(); if(!n) return alert('Enter table name'); tables.push({id:Date.now(),name:n.toUpperCase(),capacity:parseInt(document.getElementById('tableCapacity').value)||9}); document.getElementById('tableName').value=''; saveAll(); render(); alert('Table Created'); }
+function addGuest(){ if(denyIfNot("ADD_GUEST")) return; let tableId=document.getElementById('tableSelect').value; let name=document.getElementById('guestName').value.trim(); let phone=document.getElementById('guestPhone').value.trim(); if(!tableId||!name) return alert('Select table and guest name'); let table=tables.find(t=>t.id==tableId); let count=guests.filter(g=>g.tableId==tableId).length; if(count>=table.capacity) return alert('Table FULL'); let code=table.name+'-'+String(count+1).padStart(3,'0'); guests.push({id:Date.now(),tableId:tableId,tableName:table.name,name:name.toUpperCase(),phone:phone,code:code,status:'Invited',arrivedAt:''}); document.getElementById('guestName').value=''; saveAll(); render(); alert('Guest Added: '+code); }
+function openEditGuest(id){ if(denyIfNot("EDIT_GUEST")) return; let g=guests.find(x=>x.id==id); document.getElementById('editGuestId').value=g.id; document.getElementById('editGuestName').value=g.name; document.getElementById('editGuestPhone').value=g.phone||''; document.getElementById('editGuestStatus').value=g.status; let sel=document.getElementById('editGuestTable'); sel.innerHTML=tables.map(t=>'<option value="'+t.id+'" '+(t.id==g.tableId?'selected':'')+'>'+t.name+'</option>').join(''); document.getElementById('editModal').classList.remove('hidden'); }
+function closeEdit(){ document.getElementById('editModal').classList.add('hidden'); }
+function saveEditGuest(){ if(denyIfNot("EDIT_GUEST")) return; let id=document.getElementById('editGuestId').value; let g=guests.find(x=>x.id==id); let newName=document.getElementById('editGuestName').value.trim(); if(!newName) return alert('Name required'); g.name=newName.toUpperCase(); g.phone=document.getElementById('editGuestPhone').value.trim(); g.status=document.getElementById('editGuestStatus').value; if(g.status==='Invited') g.arrivedAt=''; let newTableId=document.getElementById('editGuestTable').value; if(String(newTableId)!==String(g.tableId)){ let nt=tables.find(t=>t.id==newTableId); let cnt=guests.filter(x=>x.tableId==newTableId && x.id!=id).length; if(cnt>=nt.capacity) return alert('New table FULL'); g.tableId=newTableId; g.tableName=nt.name; g.code=nt.name+'-'+String(cnt+1).padStart(3,'0'); } closeEdit(); saveAll(); render(); alert('Updated'); }
+function deleteGuest(id){ if(denyIfNot("DELETE_GUEST")) return; if(confirm('Delete?')){ guests=guests.filter(g=>g.id!=id); saveAll(); render(); } }
+function editEvent(id){ if(denyIfNot("CREATE_EVENT")) return; let ev=events.find(e=>e.id==id); let n=prompt('Edit Event:', ev.name); if(n){ ev.name=n; saveAll(); render(); } }
+function editTable(id){ if(denyIfNot("CREATE_TABLE")) return; let t=tables.find(x=>x.id==id); let n=prompt('Edit Table:', t.name); if(n){ let old=t.name; t.name=n.toUpperCase(); guests.forEach(g=>{ if(g.tableId==id){ g.tableName=t.name; g.code=g.code.replace(old,t.name); } }); saveAll(); render(); } }
+function scanGuest(raw){ if(denyIfNot("SCAN")) return; let code=(raw||'').trim().toUpperCase(); let res=document.getElementById('scanResult'); if(!code){ res.innerText='Type a code first'; return; } let g=guests.find(x=>x.code===code); if(!g){ res.innerText='❌ INVALID CODE'; res.style.color='red'; return; } if(g.status==='Arrived'){ res.innerText='❌ ALREADY USED - '+g.name; res.style.color='red'; return; } g.status='Arrived'; g.arrivedAt=new Date().toLocaleTimeString(); myScanCount++; document.getElementById('myScanCount').innerText=myScanCount; document.getElementById('scannerCount').innerText=myScanCount; saveAll(); render(); res.innerText='✅ SUCCESS - Welcome '+g.name+' | Table '+g.tableName; res.style.color='green'; document.getElementById('scanInput').value=''; }
+function createUser(){ if(denyIfNot("MANAGE_USERS")) return; let name=document.getElementById('newUserName').value.trim(); let email=document.getElementById('newUserEmail').value.trim().toLowerCase(); let pass=document.getElementById('newUserPass').value.trim(); let role=document.getElementById('newUserRole').value; if(!name||!email||!pass) return alert('Fill all'); if(users.find(u=>u.email.toLowerCase()===email)) return alert('Email already exists'); users.push({name:name,email:email,pass:pass,role:role}); saveAll(); render(); alert('✅ User CREATED: '+email); document.getElementById('newUserName').value=''; document.getElementById('newUserEmail').value=''; document.getElementById('newUserPass').value=''; }
+function deleteUser(email){ if(denyIfNot("MANAGE_USERS")) return; if(email==='admin@event.com') return alert('Cannot delete main admin'); if(confirm('Delete '+email+'?')){ users=users.filter(u=>u.email!==email); saveAll(); render(); } }
+function printSingleGuest(id){ if(denyIfNot("PRINT")) return; let g=guests.find(x=>x.id==id); let area=document.getElementById('printArea'); area.innerHTML='<div style="margin-bottom:12px;">'+buildInvitationCard(g, design)+'</div>'; showTab('print'); setTimeout(()=>window.print(), 600); }
+function buildPrintArea(){ if(!isAdmin()) return; saveDesign(); let filter=document.getElementById('printTableFilter').value; let search=(document.getElementById('printSearch').value||'').trim().toUpperCase(); let list=guests.filter(g=> (filter==='ALL'||g.tableName===filter) && (!search || g.name.includes(search))); let area=document.getElementById('printArea'); if(list.length===0){ area.innerHTML='<div style="text-align:center; padding:30px; background:white;"><h3>No guests</h3></div>'; return; } let html='<div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">'; list.forEach(g=>{ html+='<div><div>'+buildInvitationCard(g, design)+'</div><div class="no-print flex gap-2 mt-2"><button onclick="downloadGuestPhoto('+g.id+')" class="flex-1 bg-blue-600 text-white p-2 rounded-lg text-sm font-bold">⬇️ Download Photo</button><button onclick="printSingleGuest('+g.id+')" class="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-bold">🖨️ Print</button></div></div>'; }); html+='</div>'; area.innerHTML=html; }
+function render(){ if(isAdmin()){ renderDashboard(); } document.getElementById('eventList').innerHTML=events.map(e=>'<div class="bg-gray-100 p-2 rounded-lg text-sm flex justify-between"><span><b>'+e.name+'</b></span><button onclick="editEvent('+e.id+')" class="text-blue-600 text-xs">✏️</button></div>').join(''); document.getElementById('tableList').innerHTML=tables.map(t=>{ let c=guests.filter(g=>g.tableId==t.id).length; return '<div class="bg-blue-50 p-2 rounded-lg text-sm flex justify-between"><span><b>Table '+t.name+'</b> - '+c+'/'+t.capacity+'</span><button onclick="editTable('+t.id+')" class="text-blue-600 text-xs">✏️</button></div>'; }).join(''); document.getElementById('tableSelect').innerHTML=tables.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('') || '<option value="">No Table</option>'; document.getElementById('printTableFilter').innerHTML='<option value="ALL">ALL</option>'+tables.map(t=>'<option value="'+t.name+'">Table '+t.name+'</option>').join(''); document.getElementById('userList').innerHTML=users.map(u=>'<div class="flex justify-between bg-gray-50 p-2 rounded-lg text-sm"><span><b>'+u.name+'</b><br>'+u.email+'<br><span class="'+(u.role==="Super Admin"?'text-amber-600':'text-red-600')+' font-bold">'+u.role+'</span><br><span class="text-gray-400">Pass: '+u.pass+'</span></span><button onclick="deleteUser(\''+u.email+'\')" class="text-red-500 text-xs">Delete</button></div>').join(''); document.getElementById('guestList').innerHTML=guests.map(g=>`<div class="border p-3 rounded-xl ${g.status==='Arrived'?'bg-green-50':'bg-white'}"><div class="flex justify-between"><div><b>${g.name}</b><br><span class="text-sm">Table: ${g.tableName} | Code: <b>${g.code}</b><br>Phone: ${g.phone||'-'} | Status: ${g.status}</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${g.code}" class="w-20 h-20 border rounded"></div><div class="grid grid-cols-2 gap-2 mt-2"><button onclick="openEditGuest(${g.id})" class="bg-blue-600 text-white p-2 rounded-lg text-sm font-bold">✏️ EDIT</button><button onclick="downloadGuestPhoto(${g.id})" class="bg-blue-700 text-white p-2 rounded-lg text-sm font-bold">⬇️ DOWNLOAD PHOTO</button><button onclick="printSingleGuest(${g.id})" class="bg-pink-600 text-white p-2 rounded-lg text-sm font-bold">🖨️ PRINT</button><button onclick='sendWhatsAppSingle(${g.id})' class="bg-green-500 text-white p-2 rounded-lg text-sm font-bold">WhatsApp 📲</button></div></div>`).join('') || '<p class="text-gray-400">No guests yet</p>'; updateDesignPreview(); if(isAdmin()) updateWhatsAppPreview(); }
+if(location.search.includes('guest=1')){ setTimeout(()=>{ showGuestWelcome(); }, 300); }
+if(waTemplateSaved) document.getElementById('waTemplate').value=waTemplateSaved;
+applyLoginPhoto(); loadBrandToForm(); updateBrandPreview(); updateSavedUsersInfo(); updateDesignPreview(); updatePosterBox(); render();
+</script>
+<!-- ===== UNIQUE INVITATIONS (replaces all earlier patches) ===== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const base=()=>location.href.split(/[?#]/)[0];
+const tname=g=>g.tableName||g.table||'';
+const size=g=>parseInt(g.partySize)||1;
+const seats=list=>list.reduce((n,g)=>n+size(g),0);
+
+/* one-time merge of the old duplicate guest stores */
+if(!localStorage.getItem('invite_v5')){
+  const del=loadData('roland_deleted_v51',[]), map=new Map();
+  const keys=['wedding_guests','weddingGuests','guests','roland_master_guests'];
+  saveData('backup_before_v5', keys.map(k=>[k,loadData(k,[])]));
+  keys.forEach(k=>{ const a=loadData(k,[]); if(Array.isArray(a)) a.forEach(g=>{
+    if(!g||!g.name||del.includes(g.code)) return;
+    const key=g.id||g.code||g.name; if(!map.has(key)) map.set(key,g); }); });
+  guests=[...map.values()];
+  keys.slice(1).forEach(k=>localStorage.removeItem(k));
+  const seen=new Set();
+  guests.forEach(g=>{ if(!g.code||seen.has(g.code)) g.code=newCode(); seen.add(g.code); if(g.status!=='Arrived') g.status='Invited'; });
+  saveData('wedding_guests',guests); localStorage.setItem('invite_v5','1');
+}
+
+function newCode(){
+  const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const pre=(design.couple.match(/\b[A-Za-z]/g)||['W']).join('').toUpperCase().slice(0,3);
+  let c;
+  do{ c=pre+'-'+[...crypto.getRandomValues(new Uint8Array(6))].map(n=>abc[n%abc.length]).join(''); }
+  while(guests.some(g=>g.code===c||(g.oldCodes||[]).includes(c)));
+  return c;
+}
+
+/* the link carries the guest's details, so it opens on any phone */
+function inviteLink(g){
+  const d=design;
+  const data={n:g.name,t:tname(g),c:g.code,cp:d.couple,d:d.date,tm:d.time,v:d.venue,a:d.address,dr:d.dress,r:d.rsvp,m:d.message,k:d.color};
+  return base()+'#i='+btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g,'-').replace(/\//g,'_');
+}
+function readLink(text){
+  const m=String(text).match(/#i=([\w\-=]+)/); if(!m) return null;
+  try{ return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))); }catch(e){ return null; }
+}
+function qr(text){ const q=qrcode(0,'L'); q.addData(text); q.make(); return q.createDataURL(4,8); }
+
+const card=buildInvitationCard;
+buildInvitationCard=(g,d)=>card({...g,name:esc(g.name),tableName:esc(tname(g))},d)
+  .replace(/https:\/\/api\.qrserver\.com[^"]*/, ()=>qr(inviteLink(g)));
+
+buildGuestMessage=g=>{
+  const date=new Date(design.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const v={NAME:g.name,CODE:g.code,TABLE:tname(g),COUPLE:design.couple,VENUE:design.venue+' '+design.address,DATE:date,TIME:design.time,
+    LINK:$('waIncludeLink').value==='yes'?inviteLink(g):''};
+  return $('waTemplate').value.replace(/\{(\w+)\}/g,(x,k)=>k in v?v[k]:x);
+};
+
+addGuest=function(){
+  if(denyIfNot('ADD_GUEST')) return;
+  const t=tables.find(x=>x.id==$('tableSelect').value), name=$('guestName').value.trim().toUpperCase();
+  if(!t||!name) return alert('Select a table and type the guest name');
+  const p=parseInt($('partySize').value);
+  if(seats(guests.filter(g=>g.tableId==t.id))+p>t.capacity) return alert('Table FULL');
+  const g={id:Date.now(),tableId:t.id,tableName:t.name,name,phone:$('guestPhone').value.trim(),partySize:p,code:newCode(),status:'Invited',arrivedAt:''};
+  guests.push(g); $('guestName').value=''; $('guestPhone').value=''; saveAll(); render();
+  alert('Guest added: '+name+'\nCode: '+g.code);
+};
+
+window.regenerateCode=function(id){
+  if(denyIfNot('EDIT_GUEST')) return;
+  const g=guests.find(x=>x.id==id);
+  if(!confirm('New code for '+g.name+'? The old code and QR will be refused at the door.')) return;
+  g.oldCodes=[...(g.oldCodes||[]),g.code]; g.code=newCode(); saveAll(); render();
+  alert('New code: '+g.code+'\nSend the new invitation to the guest.');
+};
+window.copyInvite=function(id){
+  const link=inviteLink(guests.find(x=>x.id==id));
+  navigator.clipboard.writeText(link).then(()=>alert('Link copied')).catch(()=>prompt('Copy this link:',link));
+};
+
+let last='', lastAt=0;
+scanGuest=function(raw){
+  if(denyIfNot('SCAN')) return;
+  const text=String(raw||'').trim(); if(!text) return;
+  if(text===last && Date.now()-lastAt<4000) return;
+  last=text; lastAt=Date.now();
+  const d=readLink(text), code=(d?d.c:text).toUpperCase();
+  const say=(m,ok)=>{ $('scanResult').innerText=m; $('scanResult').style.color=ok?'green':'red'; };
+  const g=guests.find(x=>String(x.code).toUpperCase()===code);
+  if(!g) return say(guests.some(x=>(x.oldCodes||[]).includes(code))?'❌ OLD CODE - it was replaced':'❌ INVALID CODE');
+  if(g.status==='Arrived') return say('❌ ALREADY USED - '+g.name);
+  const t=tables.find(x=>x.id==g.tableId);
+  if(t && seats(guests.filter(x=>x.tableId==t.id&&x.status==='Arrived'))+size(g)>t.capacity) return say('❌ TABLE '+t.name+' IS FULL');
+  g.status='Arrived'; g.arrivedAt=new Date().toLocaleTimeString(); myScanCount++;
+  $('myScanCount').innerText=$('scannerCount').innerText=myScanCount;
+  saveAll(); render(); $('scanInput').value='';
+  say('✅ Welcome '+g.name+' | Table '+tname(g)+' | '+size(g)+' person(s)',true);
+};
+
+saveEditGuest=function(){
+  if(denyIfNot('EDIT_GUEST')) return;
+  const g=guests.find(x=>x.id==$('editGuestId').value), name=$('editGuestName').value.trim();
+  if(!name) return alert('Name required');
+  const t=tables.find(x=>x.id==$('editGuestTable').value);
+  if(t && t.id!=g.tableId && seats(guests.filter(x=>x.tableId==t.id))+size(g)>t.capacity) return alert('New table FULL');
+  g.name=name.toUpperCase(); g.phone=$('editGuestPhone').value.trim(); g.status=$('editGuestStatus').value;
+  if(g.status!=='Arrived') g.arrivedAt='';
+  if(t){ g.tableId=t.id; g.tableName=t.name; }
+  closeEdit(); saveAll(); render();
+};
+editTable=function(id){
+  if(denyIfNot('CREATE_TABLE')) return;
+  const t=tables.find(x=>x.id==id), n=prompt('Edit Table:',t.name); if(!n) return;
+  t.name=n.toUpperCase(); guests.forEach(g=>{ if(g.tableId==id) g.tableName=t.name; }); saveAll(); render();
+};
+
+const dash=renderDashboard;
+renderDashboard=function(){
+  dash();
+  document.querySelectorAll('#dashGuestTable tr').forEach(r=>r.style.background=r.innerText.includes('Arrived')?'#dcfce7':'#fee2e2');
+};
+const btn=(f,id,label,c)=>`<button onclick="${f}(${id})" class="${c} text-white p-2 rounded-lg text-sm font-bold">${label}</button>`;
+const draw=render;
+render=function(){
+  draw();
+  $('guestList').innerHTML=guests.map(g=>`<div class="border-2 p-3 rounded-xl ${g.status==='Arrived'?'border-green-500 bg-green-50':'border-red-400 bg-red-50'}">
+  <div class="flex justify-between gap-2"><div class="text-sm"><b>${esc(g.name)}</b><br>Table: ${esc(tname(g))} | ${size(g)===2?'Couple':'Single'}<br>Code: <b>${esc(g.code)}</b><br>Phone: ${esc(g.phone||'-')} | ${g.status}</div><img src="${qr(inviteLink(g))}" class="w-28 h-28"></div>
+  <div class="grid grid-cols-2 gap-2 mt-2">${btn('sendWhatsAppSingle',g.id,'📲 WhatsApp','bg-green-600')}${btn('copyInvite',g.id,'🔗 Copy Link','bg-black')}${btn('regenerateCode',g.id,'🔄 New Code','bg-purple-600')}${btn('openEditGuest',g.id,'✏️ Edit','bg-blue-600')}${btn('downloadGuestPhoto',g.id,'⬇️ Download','bg-blue-700')}${btn('printSingleGuest',g.id,'🖨️ Print','bg-pink-600')}${btn('deleteGuest',g.id,'🗑️ Delete','bg-red-500')}</div></div>`).join('')||'<p class="text-gray-400">No guests yet</p>';
+};
+
+/* couple/single picker and clear buttons */
+$('guestPhone').insertAdjacentHTML('afterend','<select id="partySize" class="w-full border p-2 rounded-lg mb-2"><option value="1">👤 Single</option><option value="2">💑 Couple</option></select>');
+window.clearData=function(what){
+  if(!isAdmin() || prompt('Type DELETE to remove all '+what)!=='DELETE') return;
+  if(what==='guests') guests=[];
+  else { tables=[]; guests.forEach(g=>{ g.tableId=''; g.tableName=''; g.table=''; }); }
+  saveAll(); render();
+};
+const out=document.querySelector('[onclick="logout()"]');
+out.insertAdjacentHTML('beforebegin',['guests','tables'].map(w=>`<button onclick="clearData('${w}')" class="clearBtn bg-red-700 text-white px-4 py-2 rounded-full font-bold text-sm">Clear ${w}</button>`).join(''));
+const perms=applyPermissions;
+applyPermissions=function(){ perms(); document.querySelectorAll('.clearBtn').forEach(b=>b.style.display=isAdmin()?'':'none'); };
+
+/* guest opens their personal link */
+function showInvite(){
+  const d=readLink(location.hash); if(!d) return;
+  const replaced=guests.some(g=>(g.oldCodes||[]).includes(d.c));
+  const x={couple:esc(d.cp),date:d.d,time:esc(d.tm),venue:esc(d.v),address:esc(d.a),dress:esc(d.dr),rsvp:esc(d.r),message:esc(d.m),color:/^#[0-9a-f]{6}$/i.test(d.k)?d.k:'#b45309',poster:''};
+  const g={name:String(d.n),tableName:String(d.t),code:esc(d.c)};
+  ['loginPage','app','guestWelcomePage'].forEach(i=>$(i).classList.add('hidden'));
+  document.body.insertAdjacentHTML('beforeend','<div class="max-w-lg mx-auto p-4">'+(replaced?'<p class="text-center font-bold text-red-600">This invitation was replaced.</p>':buildInvitationCard(g,x))+'</div>');
+}
+showInvite();
+render();
+})();
+</script>
+
+<!-- ===== CREATE ANOTHER INVITATION (Design tab) ===== -->
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let picked=null;
+const field='class="w-full border p-2 rounded-lg mb-2"';
+$('designPreview').insertAdjacentHTML('beforebegin',`<div class="border-2 border-green-500 bg-green-50 rounded-xl p-3 mb-3">
+<p class="font-bold mb-2">➕ New invitation for another person</p>
+<input id="invName" ${field} placeholder="Guest name"><input id="invPhone" ${field} placeholder="Phone (optional)">
+<select id="invTable" ${field}></select>
+<button id="invCreate" class="w-full bg-green-600 text-white p-3 rounded-lg font-bold">CREATE INVITATION</button>
+<label class="text-xs font-bold block mt-3">SHOW INVITATION OF:</label><select id="invPick" ${field}></select>
+<div id="invActions" class="grid grid-cols-3 gap-2"><button data-f="downloadGuestPhoto" class="bg-blue-600 text-white p-2 rounded-lg text-sm font-bold">⬇️ Download</button><button data-f="sendWhatsAppSingle" class="bg-green-600 text-white p-2 rounded-lg text-sm font-bold">📲 WhatsApp</button><button data-f="copyInvite" class="bg-black text-white p-2 rounded-lg text-sm font-bold">🔗 Copy Link</button></div></div>`);
+
+const preview=updateDesignPreview;
+updateDesignPreview=function(){
+  preview();
+  const t=$('invTable').value;
+  $('invTable').innerHTML=tables.map(x=>`<option value="${x.id}">Table ${esc(x.name)}</option>`).join('')||'<option value="">General (made for you)</option>';
+  if(tables.some(x=>x.id==t)) $('invTable').value=t;
+  const g=guests.find(x=>x.id==picked);
+  $('invPick').innerHTML='<option value="">Sample only</option>'+guests.map(x=>`<option value="${x.id}">${esc(x.name)} - ${esc(x.code)}</option>`).join('');
+  $('invPick').value=g?g.id:'';
+  $('invActions').style.display=g?'':'none';
+  if(!g) return;
+  const d={poster:design.poster};
+  ['couple','date','time','venue','address','dress','rsvp','message','color'].forEach(k=>d[k]=$('design'+k[0].toUpperCase()+k.slice(1)).value);
+  $('designPreview').innerHTML=buildInvitationCard(g,d);
+};
+
+$('invPick').onchange=e=>{ picked=e.target.value; updateDesignPreview(); };
+$('invCreate').onclick=()=>{
+  if(denyIfNot('ADD_GUEST')) return;
+  const name=$('invName').value.trim();
+  if(!name) return alert('Type the guest name');
+  if(!tables.length){ tables.push({id:Date.now(),name:'GENERAL',capacity:500}); render(); }
+  $('tableSelect').value=$('invTable').value||tables[0].id;
+  $('guestName').value=name; $('guestPhone').value=$('invPhone').value; $('partySize').value='1';
+  const before=guests.length;
+  addGuest();
+  if(guests.length>before){ picked=guests[guests.length-1].id; $('invName').value=$('invPhone').value=''; saveDesign(); }
+};
+$('invActions').onclick=e=>{ const f=e.target.dataset.f; if(!f) return; saveDesign(); window[f](picked); };
+updateDesignPreview();
+})();
+</script>
+</body>
+</html>
